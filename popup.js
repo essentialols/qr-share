@@ -1,7 +1,21 @@
 const MAX_ITEMS = 5;
 
+const FIRST_RUN_ITEMS = [
+  {
+    name: "Steep Ravine ntfy",
+    value: "ntfy://push.alenaingmar.dedyn.io/steep-ravine",
+  },
+];
+
 async function loadItems() {
-  const data = await chrome.storage.local.get("items");
+  const data = await chrome.storage.local.get(["items", "initialized"]);
+  if (!data.initialized) {
+    await chrome.storage.local.set({
+      items: FIRST_RUN_ITEMS,
+      initialized: true,
+    });
+    return FIRST_RUN_ITEMS;
+  }
   return data.items || [];
 }
 
