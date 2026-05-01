@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "ntfy Channels",
+  "version": "1.0",
+  "description": "Quick-access ntfy notification channels with QR codes for phone subscription",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "48": "icon48.png"
+    }
+  },
+  "icons": {
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

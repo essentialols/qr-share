@@ -1,0 +1,211 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        width: 360px;
+        font-family: -apple-system, system-ui, sans-serif;
+        background: #1a1a2e;
+        color: #e0e0e0;
+      }
+      .header {
+        padding: 12px 16px;
+        background: #16213e;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .header h1 {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .header .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4ecca3;
+      }
+      .channels {
+        padding: 8px;
+      }
+      .channel {
+        background: #16213e;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        overflow: hidden;
+      }
+      .channel-header {
+        padding: 10px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+      }
+      .channel-header:hover {
+        background: #1a2744;
+      }
+      .channel-name {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .channel-status {
+        font-size: 11px;
+        color: #888;
+      }
+      .channel-body {
+        display: none;
+        padding: 12px;
+        border-top: 1px solid #0f1629;
+        text-align: center;
+      }
+      .channel-body.open {
+        display: block;
+      }
+      .qr-container {
+        background: #fff;
+        display: inline-block;
+        padding: 8px;
+        border-radius: 6px;
+        margin: 8px 0;
+      }
+      .qr-label {
+        font-size: 11px;
+        color: #888;
+        margin-top: 6px;
+      }
+      .channel-url {
+        font-size: 10px;
+        color: #4ecca3;
+        word-break: break-all;
+        margin-top: 4px;
+      }
+      .messages {
+        max-height: 120px;
+        overflow-y: auto;
+        text-align: left;
+        margin-top: 8px;
+      }
+      .msg {
+        padding: 4px 8px;
+        font-size: 11px;
+        border-left: 2px solid #4ecca3;
+        margin-bottom: 4px;
+        background: #0f1629;
+        border-radius: 0 4px 4px 0;
+      }
+      .msg-title {
+        font-weight: 600;
+        font-size: 11px;
+      }
+      .msg-time {
+        color: #666;
+        font-size: 10px;
+        float: right;
+      }
+      .msg-body {
+        color: #aaa;
+        font-size: 10px;
+        margin-top: 2px;
+        white-space: pre-wrap;
+      }
+      .add-btn {
+        width: 100%;
+        padding: 8px;
+        background: none;
+        border: 1px dashed #333;
+        color: #666;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 12px;
+        margin-top: 4px;
+      }
+      .add-btn:hover {
+        border-color: #4ecca3;
+        color: #4ecca3;
+      }
+      .add-form {
+        padding: 8px;
+        display: none;
+      }
+      .add-form.open {
+        display: block;
+      }
+      .add-form input {
+        width: 100%;
+        padding: 6px 8px;
+        background: #16213e;
+        border: 1px solid #333;
+        color: #e0e0e0;
+        border-radius: 4px;
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+      .add-form .row {
+        display: flex;
+        gap: 6px;
+      }
+      .add-form button {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .save-btn {
+        background: #4ecca3;
+        color: #1a1a2e;
+        font-weight: 600;
+        flex: 1;
+      }
+      .cancel-btn {
+        background: #333;
+        color: #e0e0e0;
+      }
+      .empty {
+        text-align: center;
+        padding: 24px;
+        color: #666;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="dot"></div>
+      <h1>ntfy Channels</h1>
+    </div>
+    <div class="channels" id="channels"></div>
+    <div class="add-form" id="addForm">
+      <input
+        type="text"
+        id="newName"
+        placeholder="Channel name (e.g. steep-ravine)"
+      />
+      <input
+        type="text"
+        id="newServer"
+        placeholder="Server URL (e.g. https://push.example.com)"
+      />
+      <input
+        type="text"
+        id="newTopic"
+        placeholder="Topic (e.g. steep-ravine)"
+      />
+      <div class="row">
+        <button class="save-btn" id="saveBtn">Add Channel</button>
+        <button class="cancel-btn" id="cancelBtn">Cancel</button>
+      </div>
+    </div>
+    <div style="padding: 0 8px 8px">
+      <button class="add-btn" id="addBtn">+ Add channel</button>
+    </div>
+    <script src="qrcode.min.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
