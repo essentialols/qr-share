@@ -1,142 +1,70 @@
-const DEFAULT_CHANNELS = [];
+const MAX_ITEMS = 5;
 
-const MAX_CHANNELS = 5;
-const MAX_MESSAGES = 10;
-
-async function loadChannels() {
-  const data = await chrome.storage.local.get("channels");
-  return data.channels || DEFAULT_CHANNELS;
+async function loadItems() {
+  const data = await chrome.storage.local.get("items");
+  return data.items || [];
 }
 
-async function saveChannels(channels) {
-  await chrome.storage.local.set({ channels });
+async function saveItems(items) {
+  await chrome.storage.local.set({ items });
 }
 
-function makeQR(text, size) {
+function makeQRImage(text, cellSize) {
   const qr = qrcode(0, "M");
   qr.addData(text);
   qr.make();
-  // qrcode-generator's createImgTag returns a safe self-contained data URI img tag.
-  // The input (text) is controlled by us (channel URLs from extension storage),
-  // not user-supplied web content. This is safe from XSS.
-  return qr.createImgTag(size, 0);
+  // Build the image element safely from the QR module's data URI.
+  // qrcode-generator's createDataURL returns "data:image/gif;base64,..."
+  // which is a self-contained bitmap with no script vectors.
+  const img = document.createElement("img");
+  img.src = qr.createDataURL(cellSize, 0);
+  img.alt = "QR code";
+  return img;
 }
 
-function timeAgo(ts) {
-  const diff = (Date.now() / 1000 - ts) | 0;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${(diff / 60) | 0}m ago`;
-  if (diff < 86400) return `${(diff / 3600) | 0}h ago`;
-  return `${(diff / 86400) | 0}d ago`;
-}
-
-async function fetchMessages(server, topic) {
-  try {
-    const url = `${server}/${topic}/json?poll=1&since=24h`;
-    const resp = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    const text = await resp.text();
-    return text
-      .trim()
-      .split("\n")
-      .filter((l) => l)
-      .map((l) => JSON.parse(l))
-      .filter((m) => m.event === "message")
-      .slice(-MAX_MESSAGES)
-      .reverse();
-  } catch {
-    return [];
-  }
-}
-
-function escapeHtml(str) {
+function createItemEl(item, index, onDelete) {
   const div = document.createElement("div");
-  div.textContent = str;
-  return div.textContent;
-}
+  div.className = "item";
 
-function createMessageEl(m) {
-  const div = document.createElement("div");
-  div.className = "msg";
-
-  const time = document.createElement("span");
-  time.className = "msg-time";
-  time.textContent = timeAgo(m.time);
-  div.appendChild(time);
-
-  const title = document.createElement("div");
-  title.className = "msg-title";
-  title.textContent = m.title || m.topic;
-  div.appendChild(title);
-
-  if (m.message) {
-    const body = document.createElement("div");
-    body.className = "msg-body";
-    body.textContent = m.message.substring(0, 200);
-    div.appendChild(body);
-  }
-
-  return div;
-}
-
-function createChannelEl(ch, messages) {
-  const subUrl = `${ch.server}/${ch.topic}`;
-  const appUrl = `ntfy://${ch.server.replace(/^https?:\/\//, "")}/${ch.topic}`;
-  const statusText =
-    messages.length > 0 ? `${messages.length} recent` : "no recent messages";
-
-  const div = document.createElement("div");
-  div.className = "channel";
-
-  // Header
   const header = document.createElement("div");
-  header.className = "channel-header";
+  header.className = "item-header";
 
-  const nameSpan = document.createElement("span");
-  nameSpan.className = "channel-name";
-  nameSpan.textContent = ch.name;
-  header.appendChild(nameSpan);
+  const name = document.createElement("span");
+  name.className = "item-name";
+  name.textContent = item.name;
+  header.appendChild(name);
 
-  const statusSpan = document.createElement("span");
-  statusSpan.className = "channel-status";
-  statusSpan.textContent = statusText;
-  header.appendChild(statusSpan);
+  const del = document.createElement("span");
+  del.className = "item-delete";
+  del.textContent = "remove";
+  del.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onDelete(index);
+  });
+  header.appendChild(del);
 
   div.appendChild(header);
 
-  // Body (hidden by default)
   const body = document.createElement("div");
-  body.className = "channel-body";
-
-  const qrLabel = document.createElement("div");
-  qrLabel.className = "qr-label";
-  qrLabel.textContent = "Scan to subscribe on phone";
-  body.appendChild(qrLabel);
+  body.className = "item-body";
 
   const qrContainer = document.createElement("div");
   qrContainer.className = "qr-container";
-  // QR code generates a data-URI img tag from controlled input (our own URLs)
-  const qrImg = makeQR(appUrl, 4);
-  const temp = document.createElement("div");
-  temp.innerHTML = qrImg; // Safe: qrcode-generator outputs a data:image/gif src only
-  qrContainer.appendChild(temp.firstChild);
+  qrContainer.appendChild(makeQRImage(item.value, 4));
   body.appendChild(qrContainer);
 
-  const urlDiv = document.createElement("div");
-  urlDiv.className = "channel-url";
-  urlDiv.textContent = subUrl;
-  body.appendChild(urlDiv);
+  const hint = document.createElement("div");
+  hint.className = "qr-hint";
+  hint.textContent = "Scan with your phone camera";
+  body.appendChild(hint);
 
-  // Messages
-  const msgContainer = document.createElement("div");
-  msgContainer.className = "messages";
-  for (const m of messages) {
-    msgContainer.appendChild(createMessageEl(m));
-  }
-  body.appendChild(msgContainer);
+  const value = document.createElement("div");
+  value.className = "item-value";
+  value.textContent = item.value;
+  body.appendChild(value);
 
   div.appendChild(body);
 
-  // Toggle
   header.addEventListener("click", () => {
     body.classList.toggle("open");
   });
@@ -145,28 +73,32 @@ function createChannelEl(ch, messages) {
 }
 
 async function render() {
-  const channels = await loadChannels();
-  const container = document.getElementById("channels");
+  const items = await loadItems();
+  const container = document.getElementById("items");
   container.replaceChildren();
 
-  if (channels.length === 0) {
+  if (items.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "No channels. Add one below.";
+    empty.textContent = "No QR codes yet. Add one below.";
     container.appendChild(empty);
-    return;
-  }
-
-  for (const ch of channels) {
-    const messages = await fetchMessages(ch.server, ch.topic);
-    container.appendChild(createChannelEl(ch, messages));
+  } else {
+    for (let i = 0; i < items.length; i++) {
+      container.appendChild(
+        createItemEl(items[i], i, async (idx) => {
+          const current = await loadItems();
+          current.splice(idx, 1);
+          await saveItems(current);
+          render();
+        }),
+      );
+    }
   }
 
   document.getElementById("addBtn").style.display =
-    channels.length >= MAX_CHANNELS ? "none" : "";
+    items.length >= MAX_ITEMS ? "none" : "";
 }
 
-// Add channel form
 document.getElementById("addBtn").addEventListener("click", () => {
   document.getElementById("addForm").classList.add("open");
   document.getElementById("addBtn").style.display = "none";
@@ -180,21 +112,19 @@ document.getElementById("cancelBtn").addEventListener("click", () => {
 
 document.getElementById("saveBtn").addEventListener("click", async () => {
   const name = document.getElementById("newName").value.trim();
-  const server = document.getElementById("newServer").value.trim();
-  const topic = document.getElementById("newTopic").value.trim();
+  const value = document.getElementById("newValue").value.trim();
 
-  if (!name || !server || !topic) return;
+  if (!name || !value) return;
 
-  const channels = await loadChannels();
-  if (channels.length >= MAX_CHANNELS) return;
+  const items = await loadItems();
+  if (items.length >= MAX_ITEMS) return;
 
-  channels.push({ name, server, topic });
-  await saveChannels(channels);
+  items.push({ name, value });
+  await saveItems(items);
 
   document.getElementById("addForm").classList.remove("open");
   document.getElementById("newName").value = "";
-  document.getElementById("newServer").value = "";
-  document.getElementById("newTopic").value = "";
+  document.getElementById("newValue").value = "";
   render();
 });
 
