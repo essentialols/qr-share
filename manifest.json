@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "QR Share",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Save URLs and text as scannable QR codes. One click to share anything with your phone.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_icon": {

@@ -10,9 +10,12 @@
       }
       body {
         width: 340px;
+        max-height: 500px;
         font-family: -apple-system, system-ui, sans-serif;
         background: #1a1a2e;
         color: #e0e0e0;
+        display: flex;
+        flex-direction: column;
       }
       .header {
         padding: 12px 16px;
@@ -27,6 +30,9 @@
       }
       .items {
         padding: 8px;
+        flex: 1;
+        overflow-y: auto;
+        min-height: 0;
       }
       .item {
         background: #16213e;
@@ -145,6 +151,69 @@
         color: #888;
         margin-top: 4px;
       }
+      .paste-zone {
+        margin: 8px;
+        padding: 14px 8px;
+        border: 1px dashed #333;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 11px;
+        color: #666;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          color 0.15s;
+      }
+      .paste-zone:hover,
+      .paste-zone.active {
+        border-color: #4ecca3;
+        color: #4ecca3;
+      }
+      .paste-result {
+        display: none;
+        margin: 8px;
+        padding: 10px 12px;
+        background: #16213e;
+        border-radius: 8px;
+        word-break: break-all;
+        font-size: 12px;
+      }
+      .paste-result a {
+        color: #4ecca3;
+        text-decoration: none;
+      }
+      .paste-result a:hover {
+        text-decoration: underline;
+      }
+      .paste-result .paste-label {
+        font-size: 10px;
+        color: #888;
+        margin-bottom: 4px;
+      }
+      .paste-result .paste-close {
+        float: right;
+        color: #666;
+        cursor: pointer;
+        font-size: 10px;
+      }
+      .paste-result .paste-close:hover {
+        color: #e74c3c;
+      }
+      .paste-copy {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 3px 8px;
+        background: #333;
+        border: none;
+        border-radius: 4px;
+        color: #e0e0e0;
+        font-size: 10px;
+        cursor: pointer;
+      }
+      .paste-copy:hover {
+        background: #4ecca3;
+        color: #1a1a2e;
+      }
     </style>
   </head>
   <body>
@@ -167,7 +236,17 @@
     <div style="padding: 0 8px 8px">
       <button class="add-btn" id="addBtn">+ Add QR code</button>
     </div>
+    <div class="paste-zone" id="pasteZone" tabindex="0">
+      Paste a QR code image (Cmd+V)
+    </div>
+    <div class="paste-result" id="pasteResult">
+      <span class="paste-close" id="pasteClose">dismiss</span>
+      <div class="paste-label">Decoded QR code:</div>
+      <div id="pasteContent"></div>
+      <button class="paste-copy" id="pasteCopy">copy</button>
+    </div>
     <script src="qrcode.min.js"></script>
+    <script src="jsqr.min.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

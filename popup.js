@@ -1,3 +1,4 @@
+chrome.storage.local.set({ hasDot: false });
 const MAX_ITEMS = 5;
 
 const FIRST_RUN_ITEMS = [
@@ -133,7 +134,7 @@ document.getElementById("saveBtn").addEventListener("click", async () => {
   const items = await loadItems();
   if (items.length >= MAX_ITEMS) return;
 
-  items.push({ name, value });
+  items.unshift({ name, value });
   await saveItems(items);
 
   document.getElementById("addForm").classList.remove("open");
@@ -143,3 +144,82 @@ document.getElementById("saveBtn").addEventListener("click", async () => {
 });
 
 render();
+
+// ── QR paste decoder ────────────────────────────────────────────
+function decodeQRFromImage(img) {
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return jsQR(imageData.data, canvas.width, canvas.height);
+}
+
+let lastDecodedText = "";
+
+async function showPasteResult(text) {
+  lastDecodedText = text;
+  const el = document.getElementById("pasteContent");
+  const container = document.getElementById("pasteResult");
+  el.textContent = "";
+  try {
+    const url = new URL(text);
+    const a = document.createElement("a");
+    a.href = url.href;
+    a.textContent = url.href;
+    a.target = "_blank";
+    el.appendChild(a);
+  } catch {
+    el.textContent = text;
+  }
+  document.getElementById("pasteCopy").textContent = "copy";
+  container.style.display = "block";
+  document.getElementById("pasteZone").style.display = "none";
+
+  // Save to history as a scanned item
+  const items = await loadItems();
+  let label;
+  try {
+    const u = new URL(text);
+    label = "Scanned: " + u.hostname.replace(/^www\./, "");
+  } catch {
+    label = "Scanned: " + (text.length > 25 ? text.slice(0, 25) + "…" : text);
+  }
+  items.unshift({ name: label, value: text });
+  await saveItems(items);
+  render();
+}
+
+document.getElementById("pasteClose").addEventListener("click", () => {
+  document.getElementById("pasteResult").style.display = "none";
+  document.getElementById("pasteZone").style.display = "";
+});
+
+document.getElementById("pasteCopy").addEventListener("click", () => {
+  navigator.clipboard.writeText(lastDecodedText).then(() => {
+    document.getElementById("pasteCopy").textContent = "copied!";
+  });
+});
+
+document.addEventListener("paste", (e) => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith("image/")) {
+      e.preventDefault();
+      const blob = item.getAsFile();
+      const img = new Image();
+      img.onload = () => {
+        const result = decodeQRFromImage(img);
+        if (result) {
+          showPasteResult(result.data);
+        } else {
+          showPasteResult("(could not decode QR code)");
+        }
+      };
+      img.src = URL.createObjectURL(blob);
+      return;
+    }
+  }
+});
