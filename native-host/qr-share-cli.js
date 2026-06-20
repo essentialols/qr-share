@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 const net = require("net");
-
+const fs = require("fs");
 const SOCK = "/tmp/qr-share.sock";
+const PENDING_FILE = "/tmp/qr-share-pending.json";
 const args = process.argv.slice(2);
 const cmd = args[0];
 
@@ -32,6 +33,29 @@ switch (cmd) {
     break;
   default:
     usage();
+}
+
+function socketExists() {
+  try {
+    return fs.statSync(SOCK).isSocket();
+  } catch {
+    return false;
+  }
+}
+
+function pendingAdd(name, value) {
+  let items = [];
+  try {
+    items = JSON.parse(fs.readFileSync(PENDING_FILE, "utf8"));
+  } catch {}
+  items.unshift({ name, value });
+  fs.writeFileSync(PENDING_FILE, JSON.stringify(items), "utf8");
+}
+
+if (!socketExists() && cmd === "add") {
+  pendingAdd(args[1], args[2]);
+  console.log("Done (queued — will sync when extension wakes)");
+  process.exit(0);
 }
 
 const socket = net.connect(SOCK, () => {
@@ -66,6 +90,13 @@ socket.on("end", () => {
   }
 });
 socket.on("error", (e) => {
-  console.error("Cannot connect. Is the native host running? (" + e.message + ")");
-  process.exit(1);
+  if (cmd === "add") {
+    pendingAdd(args[1], args[2]);
+    console.log("Done (queued — will sync when extension wakes)");
+  } else {
+    console.error(
+      "Cannot connect. Is the native host running? (" + e.message + ")",
+    );
+    process.exit(1);
+  }
 });

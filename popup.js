@@ -202,6 +202,53 @@ document.getElementById("pasteCopy").addEventListener("click", () => {
   });
 });
 
+// ── Quick QR generator ──────────────────────────────────────────
+let quickDebounce = null;
+const quickInput = document.getElementById("quickInput");
+const quickOutput = document.getElementById("quickOutput");
+const quickContainer = document.getElementById("quickQRContainer");
+
+quickInput.addEventListener("input", () => {
+  clearTimeout(quickDebounce);
+  const text = quickInput.value.trim();
+  if (!text) {
+    quickOutput.classList.remove("visible");
+    quickContainer.replaceChildren();
+    return;
+  }
+  quickDebounce = setTimeout(() => {
+    quickContainer.replaceChildren();
+    quickContainer.appendChild(makeQRImage(text, 4));
+    quickOutput.classList.add("visible");
+  }, 150);
+});
+
+document.getElementById("quickSaveBtn").addEventListener("click", async () => {
+  const text = quickInput.value.trim();
+  if (!text) return;
+  const items = await loadItems();
+  let label;
+  try {
+    const u = new URL(text);
+    label = u.hostname.replace(/^www\./, "");
+  } catch {
+    label = text.length > 30 ? text.slice(0, 30) + "…" : text;
+  }
+  items.unshift({ name: label, value: text });
+  await saveItems(items);
+  quickInput.value = "";
+  quickOutput.classList.remove("visible");
+  quickContainer.replaceChildren();
+  render();
+});
+
+document.getElementById("quickClearBtn").addEventListener("click", () => {
+  quickInput.value = "";
+  quickOutput.classList.remove("visible");
+  quickContainer.replaceChildren();
+  quickInput.focus();
+});
+
 document.addEventListener("paste", (e) => {
   const items = e.clipboardData?.items;
   if (!items) return;

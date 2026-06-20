@@ -3,6 +3,7 @@ const net = require("net");
 const fs = require("fs");
 
 const SOCK = "/tmp/qr-share.sock";
+const PENDING_FILE = "/tmp/qr-share-pending.json";
 
 // Native messaging: length-prefixed JSON over stdin/stdout
 function sendToChrome(msg) {
@@ -62,7 +63,24 @@ const server = net.createServer((socket) => {
 
 server.listen(SOCK, () => {
   fs.chmodSync(SOCK, 0o600);
+  drainPending();
 });
+
+function drainPending() {
+  let items;
+  try {
+    items = JSON.parse(fs.readFileSync(PENDING_FILE, "utf8"));
+  } catch {
+    return;
+  }
+  if (!items || !items.length) return;
+  fs.unlinkSync(PENDING_FILE);
+  for (const item of items) {
+    const id = nextId++;
+    pendingCallbacks.set(id, () => {});
+    sendToChrome({ id, command: "add", name: item.name, value: item.value });
+  }
+}
 
 function cleanup() {
   try {
